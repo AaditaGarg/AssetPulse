@@ -12,6 +12,10 @@ import com.assetpulse.service.AssetService;
 import com.assetpulse.service.QrCodeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +38,15 @@ public class AssetController {
                                     @RequestParam(required = false) AssetType type,
                                     @RequestParam(required = false) String q) {
         return service.search(status, type, q).stream().map(Mapper::toResponse).toList();
+    }
+
+    @GetMapping("/paged")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    public Page<AssetResponse> listPaged(@RequestParam(required = false) AssetStatus status,
+                                         @RequestParam(required = false) AssetType type,
+                                         @RequestParam(required = false) String q,
+                                         @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return service.search(status, type, q, pageable).map(Mapper::toResponse);
     }
 
     /** Assets any logged-in user can request. */

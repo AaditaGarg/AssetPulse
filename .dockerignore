@@ -1,0 +1,7 @@
+target/
+.git/
+frontend/
+*.md
+.mvn/
+mvnw
+mvnw.cmd

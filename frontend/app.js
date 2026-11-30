@@ -1,8 +1,19 @@
 // ===== AssetPulse frontend (vanilla JS) =====
-const API = localStorage.getItem('ap_api') || 'http://localhost:8080/api';
+const DEV_PORTS = ['5500', '5173', '3000', '8000'];
+const DEFAULT_API = (location.protocol === 'file:' || DEV_PORTS.includes(location.port))
+  ? 'http://localhost:8080/api'
+  : '/api';
+const API = localStorage.getItem('ap_api') || DEFAULT_API;
 const TYPES = ['LAPTOP','DESKTOP','MONITOR','MOBILE','PERIPHERAL','SOFTWARE_LICENCE','OTHER'];
 const STATUSES = ['AVAILABLE','ALLOCATED','CHECKED_OUT','MAINTENANCE','RETIRED'];
-let S = { token: localStorage.ap_t || null, user: JSON.parse(localStorage.ap_u || 'null') };
+let savedUser = null;
+try {
+  savedUser = JSON.parse(localStorage.getItem('ap_u') || 'null');
+} catch {
+  localStorage.removeItem('ap_u');
+  localStorage.removeItem('ap_t');
+}
+let S = { token: savedUser ? (localStorage.ap_t || null) : null, user: savedUser };
 const $ = (s, e = document) => e.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fd = d => d ? String(d).slice(0, 10) : '—';
@@ -56,7 +67,7 @@ const NAV = {
 };
 const PAGES = { dashboard, assets, mine, scan, approvals, alerts, insights, users };
 function render() {
-  if (!S.token) return loginView();
+  if (!S.token || !S.user) return loginView();
   const role = S.user.role, allowed = Object.keys(NAV).filter(k => NAV[k][2].includes(role));
   let page = location.hash.slice(1); if (!allowed.includes(page)) page = allowed[0];
   $('#app').innerHTML = `<div class="layout"><aside><div class="logo">◆ AssetPulse</div>

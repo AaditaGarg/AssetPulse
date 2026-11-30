@@ -7,6 +7,8 @@ import com.assetpulse.repository.AssetRepository;
 import com.assetpulse.repository.AssetTransactionRepository;
 import com.assetpulse.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,13 +28,12 @@ public class AssetService {
 
     // ---------- queries ----------
     public List<Asset> search(AssetStatus status, AssetType type, String q) {
-        String needle = q == null ? "" : q.trim().toLowerCase();
-        return assets.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
-                .filter(a -> status == null || a.getStatus() == status)
-                .filter(a -> type == null || a.getType() == type)
-                .filter(a -> needle.isEmpty() || contains(a.getName(), needle)
-                        || contains(a.getAssetTag(), needle) || contains(a.getSerialNumber(), needle))
-                .toList();
+        return search(status, type, q, Pageable.unpaged(Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+    }
+
+    public Page<Asset> search(AssetStatus status, AssetType type, String q, Pageable pageable) {
+        String needle = (q == null || q.isBlank()) ? null : q.trim();
+        return assets.search(status, type, needle, pageable);
     }
 
     public Asset get(Long id) {
@@ -189,9 +190,5 @@ public class AssetService {
             tag = "AST-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         } while (assets.existsByAssetTag(tag));
         return tag;
-    }
-
-    private static boolean contains(String value, String needle) {
-        return value != null && value.toLowerCase().contains(needle);
     }
 }
